@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Install only the per-user listener. Docker starts on connection.
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+root="$HOME/.local/share/tulpa-desktop-control"
+socket=tulpa-desktop-control.socket
+service=tulpa-desktop-control@.service
+
+for path in "$root" "$root/launcher" "$units/$socket" "$units/$service"; do
+    if [[ -L $path || ( -e $path && ! -O $path ) ]]; then
+        echo "Unsafe installation path: $path" >&2
+        exit 1
+    fi
+done
+if [[ ! -f $root/launcher/.installed && ( -e $root/launcher || -e $units/$socket || -e $units/$service ) ]]; then
+    echo "An unmanaged desktop launcher or unit already exists." >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    install)
+        systemctl --user show-environment >/dev/null
+        mkdir -p "$units" "$root/launcher"
+        touch "$root/launcher/.installed"
+        install -m 700 desktop "$root/launcher/"
+        install -m 600 compose.yaml "$root/launcher/"
+        install -m 600 "$socket" "$service" "$units/"
+        systemctl --user daemon-reload
+        systemctl --user enable --now "$socket"
+        ;;
+    remove)
+        [[ -f $root/launcher/.installed ]] || exit 0
+        systemctl --user disable --now "$socket"
+        rm -f "$units/$socket" "$units/$service" "$root/launcher/"{desktop,compose.yaml,.installed}
+        systemctl --user daemon-reload
+        if [[ -d $root/client && ! -L $root/client ]]; then
+            rmdir --ignore-fail-on-non-empty "$root/client"
+        fi
+        rmdir --ignore-fail-on-non-empty "$root/launcher" "$root"
+        ;;
+    *) echo "Usage: docker/activation install | remove" >&2; exit 2 ;;
+esac

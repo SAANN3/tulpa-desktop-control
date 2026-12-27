@@ -1,0 +1,41 @@
+name     = "desktop"
+subname  = "computer"
+version  = "0.3.5"
+protocol = 1
+summary  = "Drive the Hyprland desktop from a chat"
+help_message = """
+Leave socket empty for automatic startup. For Docker, first run `./install.sh docker` from the plugin checkout on the desktop. Native startup uses no systemd service.
+Enabling the plugin gives every Tulpa user full desktop access; there are no access modes, grants or per-user bindings.
+Use the Computer tab to restrict the input kinds your own account may use. Switches default to fully on and never widen access.
+max_edge is the longest side of a screenshot sent to the model, at least 64 pixels. quality is the JPEG quality of a screenshot in percent, from 10 to 100.
+Disabling the plugin stops its automatic host. For a standalone or Docker host use `./docker/desktop down` or send it a termination signal.
+Keep the client socket private: processes with the same UID can use it.
+"""
+sdk      = "rust"
+agent    = false
+kind     = "source"
+check    = "cargo --version"
+build    = "cargo build --release --locked --manifest-path {plugin_dir}/Cargo.toml --bin tulpa-desktop-control"
+run      = "{plugin_dir}/target/release/tulpa-desktop-control"
+
+[[settings]]
+name        = "socket"
+type        = "string"
+description = "Leave empty for automatic startup or enter the absolute client socket path of an external host."
+required    = false
+
+[[settings]]
+name        = "max_edge"
+type        = "integer"
+description = "Longest side of a screenshot sent to the model, at least 64 pixels"
+required    = false
+
+[[settings]]
+name        = "quality"
+type        = "integer"
+description = "JPEG quality of a screenshot in percent, from 10 to 100"
+required    = false
+
+[tab]
+id    = "computer"
+title = "Computer"

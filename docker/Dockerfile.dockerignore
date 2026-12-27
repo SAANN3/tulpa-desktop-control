@@ -1,0 +1,10 @@
+**
+!Cargo.lock
+!crates/host/Cargo.toml
+!crates/host/build.rs
+!crates/host/src/**/*.rs
+!crates/host/helpers/*.c
+!crates/host/helpers/*.h
+!crates/host/helpers/*.sh
+!crates/host/helpers/*.xml
+!crates/host/helpers/*.py

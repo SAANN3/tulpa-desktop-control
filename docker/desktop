@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export DESKTOP_UID="$(id -u)" DESKTOP_GID="$(id -g)"
+export DESKTOP_CLIENT="$HOME/.local/share/tulpa-desktop-control/client"
+export DESKTOP_WAYLAND="${WAYLAND_DISPLAY:-wayland-0}"
+if [[ $DESKTOP_WAYLAND != /* ]]; then
+    DESKTOP_WAYLAND="${XDG_RUNTIME_DIR:-}/$DESKTOP_WAYLAND"
+fi
+export DESKTOP_ATSPI="${AT_SPI_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-}/at-spi/bus_0}"
+DESKTOP_ATSPI=${DESKTOP_ATSPI#unix:path=}
+DESKTOP_ATSPI=${DESKTOP_ATSPI%%,*}
+
+compose=(docker compose --project-name "tulpa-desktop-$DESKTOP_UID" -f compose.yaml)
+managed="tulpa-desktop-$DESKTOP_UID-managed"
+case "${1:-}" in
+    down) exec "${compose[@]}" down ;;
+    build) exec "${compose[@]}" build desktop ;;
+    run|activate) ;;
+    *) echo "Usage: docker/desktop build | run | down" >&2; exit 2 ;;
+esac
+
+: "${XDG_RUNTIME_DIR:?Start in your graphical session}"
+: "${HYPRLAND_INSTANCE_SIGNATURE:?Start in your Hyprland session}"
+for path in "$DESKTOP_WAYLAND" "$DESKTOP_ATSPI" "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock"; do
+    [[ -S $path ]] || { echo "Missing desktop socket: $path" >&2; exit 1; }
+done
+umask 077
+mkdir -p "$DESKTOP_CLIENT"
+[[ -O $DESKTOP_CLIENT && ! -L $DESKTOP_CLIENT ]] || { echo "Unsafe client directory" >&2; exit 1; }
+if [[ -n $("${compose[@]}" ps -q --status running desktop) ]]; then
+    echo "Desktop Host is already running. Use ./docker/desktop down before restarting." >&2
+    exit 1
+fi
+if [[ $1 == activate ]]; then
+    # The accepted systemd socket is the plugin's lifetime channel. Reserve
+    # stdin/stdout for it and never pull code while handling a connection.
+    exec "${compose[@]}" run --rm --name "$managed" --no-deps --pull never -T -i desktop managed
+fi
+echo "Tulpa plugin socket: $DESKTOP_CLIENT/host.sock"
+exec "${compose[@]}" up --no-build --force-recreate --exit-code-from desktop desktop

@@ -1,0 +1,11 @@
+[Unit]
+Description=Tulpa Desktop Control session
+PartOf=tulpa-desktop-control.socket graphical-session.target
+
+[Service]
+ExecStart=%h/.local/share/tulpa-desktop-control/launcher/desktop activate
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStopSec=5
+UMask=0077

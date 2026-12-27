@@ -1,0 +1,47 @@
+services:
+  desktop:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    user: "${DESKTOP_UID}:${DESKTOP_GID}"
+    restart: "no"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 96
+    init: true
+    environment:
+      TOKIO_WORKER_THREADS: "2"
+      HYPRLAND_INSTANCE_SIGNATURE: ${HYPRLAND_INSTANCE_SIGNATURE}
+      WAYLAND_DISPLAY: wayland
+      AT_SPI_BUS_ADDRESS: unix:path=/run/desktop/atspi
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    devices:
+      - /dev/uinput:/dev/uinput:rw
+    volumes:
+      # The device rule grants cgroup access. Binding the original inode preserves the user's ACL.
+      - type: bind
+        source: /dev/uinput
+        target: /dev/uinput
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DESKTOP_CLIENT}
+        target: /run/desktop/tulpa-desktop-control
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DESKTOP_WAYLAND}
+        target: /run/desktop/wayland
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DESKTOP_ATSPI}
+        target: /run/desktop/atspi
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket.sock
+        target: /run/desktop/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket.sock
+        read_only: true
+        bind: {create_host_path: false}

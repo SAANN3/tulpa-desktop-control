@@ -1,0 +1,8 @@
+/target
+**/*.tulpa
+*.sock
+grant.json
+/crates/host/helpers/window
+/crates/host/helpers/keys
+/crates/host/helpers/pointer
+/crates/host/helpers/wtype

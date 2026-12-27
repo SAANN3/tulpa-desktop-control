@@ -1,0 +1,13 @@
+[Unit]
+Description=Tulpa Desktop Control activation socket
+
+[Socket]
+ListenStream=%h/.local/share/tulpa-desktop-control/activate.sock
+Accept=yes
+MaxConnections=1
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
